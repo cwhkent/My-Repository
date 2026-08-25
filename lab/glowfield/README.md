@@ -3,18 +3,29 @@
 A living bioluminescent flow-field for your terminal.
 
 Particles drift along an evolving noise field and deposit light onto a
-decaying buffer. That buffer is drawn with half-block characters in 24-bit
-color, so **every character cell shows two stacked pixels** — the field has
-twice the vertical resolution it looks like it should. The whole thing is
-deterministic: the same `--seed` and terminal size always paint the same water.
+decaying buffer. That buffer is drawn with half-block characters, so **every
+character cell shows two stacked pixels** — the field has twice the vertical
+resolution it looks like it should. The whole thing is deterministic: the same
+`--seed` and terminal size always paint the same water.
 
-No dependencies. Standard library only. Python 3.8+.
+It **adapts to whatever terminal it finds** — 24-bit truecolor, 256-color, or
+plain ASCII — so it runs anywhere, no dependencies. Standard library only.
+Python 3.8+.
 
 ```
 python3 glowfield.py
 ```
 
 Press **Ctrl-C** to come up for air.
+
+## Install (optional)
+
+Run it straight from the file (above), or install it as a `glowfield` command:
+
+```
+pip install .        # from this directory
+glowfield --seed reef
+```
 
 ## A taste
 
@@ -57,6 +68,7 @@ Four color temperaments (`--palette`):
 ```
 --seed SEED           any word or number; identical seeds paint identically
 --palette NAME        reef | twilight | abyss | ember   (default: reef)
+--color MODE          auto | truecolor | 256 | ascii    (default: auto)
 --width N              columns          (0 = detect from terminal)
 --height N             rows             (0 = detect from terminal)
 --particles N          drifting motes   (0 = scale to canvas size)
@@ -88,17 +100,28 @@ cat frame.ansi          # re-print it any time
    that decays every frame — motion leaves glowing wakes that fade.
 4. **Ink.** The buffer is tone-mapped, sampled through a palette, and drawn
    with `▀`: the glyph's foreground paints the top pixel of a cell, its
-   background the bottom. Two pixels per character, 24-bit color.
+   background the bottom. Two pixels per character.
 
 Particles that wander off an edge respawn somewhere fresh rather than wrapping,
 so the light falls away naturally instead of banding along the border.
 
+## Rendering modes
+
+glowfield detects your terminal and picks the richest mode it can. Override it
+with `--color`, or force plain text anywhere by setting `NO_COLOR=1`.
+
+| mode | how it draws | when it's chosen |
+|---|---|---|
+| `truecolor` | half-block `▀`, two 24-bit pixels per cell | `COLORTERM` says `truecolor` |
+| `256` | half-block `▀`, nearest xterm-256 colors | a color `TERM` without truecolor |
+| `ascii` | one character per cell from an intensity ramp | a `dumb` terminal, or `NO_COLOR` |
+
 ## Requirements
 
-- Python 3.8+
-- A terminal that supports **24-bit ("truecolor")** ANSI. Most modern ones do
-  (iTerm2, most Linux terminals, Windows Terminal, `xterm-256color` builds with
-  truecolor). If colors look wrong, that's the culprit.
+- Python 3.8+ — nothing else.
+- Any terminal. It looks best in one with **24-bit ("truecolor")** ANSI
+  (iTerm2, most Linux terminals, Windows Terminal), and degrades gracefully to
+  256-color or plain ASCII when that's all that's available.
 
 ## Tests
 

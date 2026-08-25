@@ -132,6 +132,93 @@ class TestRender(unittest.TestCase):
         self.assertIn(gf.UPPER_HALF, out)
         self.assertIn("\x1b[0m", out)
 
+    def test_truecolor_uses_24bit_escapes(self):
+        f = gf.GlowField(10, 8, seed=1, particles=20)
+        f.step()
+        out = gf.render(f, gf.PALETTES["reef"], mode="truecolor")
+        self.assertIn("\x1b[38;2;", out)
+        self.assertIn("\x1b[48;2;", out)
+
+    def test_256_uses_indexed_escapes(self):
+        f = gf.GlowField(10, 8, seed=1, particles=20)
+        f.step()
+        out = gf.render(f, gf.PALETTES["reef"], mode="256")
+        self.assertIn("\x1b[38;5;", out)
+        self.assertNotIn("\x1b[38;2;", out)
+
+    def test_ascii_has_no_color_escapes(self):
+        f = gf.GlowField(10, 8, seed=1, particles=20)
+        for _ in range(20):
+            f.step()
+        out = gf.render(f, gf.PALETTES["reef"], mode="ascii")
+        self.assertNotIn("\x1b[38", out)
+        self.assertNotIn(gf.UPPER_HALF, out)
+        # every character is from the ramp (once the cursor-home code is gone)
+        body = out.replace(gf.HOME, "")
+        for ch in body.replace("\n", ""):
+            self.assertIn(ch, gf.ASCII_RAMP)
+
+    def test_ascii_row_count(self):
+        f = gf.GlowField(10, 8, seed=1, particles=20)
+        f.step()
+        out = gf.render(f, gf.PALETTES["reef"], mode="ascii")
+        self.assertEqual(len(out.split("\n")), 4)
+
+    def test_home_flag_controls_cursor_code(self):
+        f = gf.GlowField(10, 8, seed=1, particles=20)
+        f.step()
+        self.assertIn(gf.HOME, gf.render(f, gf.PALETTES["reef"], home=True))
+        self.assertNotIn(gf.HOME, gf.render(f, gf.PALETTES["reef"], home=False))
+
+
+class TestRgbTo256(unittest.TestCase):
+    def test_in_valid_range(self):
+        for r in range(0, 256, 17):
+            for g in range(0, 256, 51):
+                for b in range(0, 256, 85):
+                    n = gf.rgb_to_256(r, g, b)
+                    self.assertGreaterEqual(n, 16)
+                    self.assertLessEqual(n, 255)
+
+    def test_black_and_white_endpoints(self):
+        self.assertEqual(gf.rgb_to_256(0, 0, 0), 16)
+        self.assertEqual(gf.rgb_to_256(255, 255, 255), 231)
+
+
+class TestDetectColorMode(unittest.TestCase):
+    def test_no_color_forces_ascii(self):
+        self.assertEqual(gf.detect_color_mode(env={"NO_COLOR": "1",
+                                                    "COLORTERM": "truecolor"}),
+                         "ascii")
+
+    def test_colorterm_truecolor(self):
+        self.assertEqual(gf.detect_color_mode(env={"COLORTERM": "truecolor"}),
+                         "truecolor")
+
+    def test_term_256color(self):
+        self.assertEqual(gf.detect_color_mode(env={"TERM": "xterm-256color"}),
+                         "256")
+
+    def test_glowfield_color_override(self):
+        self.assertEqual(gf.detect_color_mode(env={"GLOWFIELD_COLOR": "ascii",
+                                                    "COLORTERM": "truecolor"}),
+                         "ascii")
+
+    def test_dumb_tty_is_ascii(self):
+        class DumbTTY:
+            def isatty(self):
+                return True
+        self.assertEqual(gf.detect_color_mode(stream=DumbTTY(),
+                                              env={"TERM": "dumb"}),
+                         "ascii")
+
+    def test_dumb_pipe_keeps_color(self):
+        class Pipe:
+            def isatty(self):
+                return False
+        self.assertEqual(gf.detect_color_mode(stream=Pipe(), env={}),
+                         "truecolor")
+
 
 if __name__ == "__main__":
     unittest.main()
