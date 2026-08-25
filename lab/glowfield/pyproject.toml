@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glowfield"
+version = "0.1.0"
+description = "A living bioluminescent flow-field for your terminal."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "cwhkent" }]
+keywords = ["terminal", "ansi", "truecolor", "generative", "art", "noise", "ascii"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Artistic Software",
+    "Topic :: Multimedia :: Graphics",
+]
+
+[project.urls]
+Homepage = "https://github.com/cwhkent/my-repository/tree/master/lab/glowfield"
+
+[project.scripts]
+glowfield = "glowfield:main"
+
+[tool.setuptools]
+py-modules = ["glowfield"]
